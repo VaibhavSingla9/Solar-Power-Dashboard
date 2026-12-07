@@ -43,5 +43,42 @@ pipeline {
                 '''
             }
         }
+
+
+stage('Deploy to EC2') {
+    steps {
+        withCredentials([
+            sshUserPrivateKey(
+                credentialsId: 'ec2-ssh-key2',
+                keyFileVariable: 'SSH_KEY',
+                usernameVariable: 'SSH_USER'
+            )
+        ]) {
+            sh """
+                ssh -i "\$SSH_KEY" \
+                    -o StrictHostKeyChecking=no \
+                    \$SSH_USER@43.205.217.50 '
+                    
+                    set -e
+
+                    aws ecr get-login-password --region ap-south-1 |
+                    sudo docker login --username AWS --password-stdin 749612458522.dkr.ecr.ap-south-1.amazonaws.com
+
+                    sudo docker pull 749612458522.dkr.ecr.ap-south-1.amazonaws.com/solar-dashboard:${BUILD_NUMBER}
+
+                    sudo docker stop solar-dashboard || true
+                    sudo docker rm solar-dashboard || true
+
+                    sudo docker run -d --restart unless-stopped \
+                    --name solar-dashboard \
+                    -p 3000:3000 \
+                    749612458522.dkr.ecr.ap-south-1.amazonaws.com/solar-dashboard:${BUILD_NUMBER}
+
+                    sudo docker ps
+                '
+            """
+        }
+    }
+}
     }
 }
