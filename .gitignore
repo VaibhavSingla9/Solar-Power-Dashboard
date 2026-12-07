@@ -1,0 +1,19 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+#AWS credentials and private keys 
+*.pem 
+*.key 
+.aws/
+
+#Terraform generated files
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/crash.log
+terraform/crash.*.log
+
+#System files
+.DS_store

@@ -1,0 +1,626 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Power | Solar Portfolio Intelligence</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div class="dashboard-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="company-brand">
+            <h2>AZURE POWER</h2>
+            <p>SOLAR INTELLIGENCE</p>
+        </div>
+
+        <nav>
+            <a href="#" class="active" data-page="overview">◈ <span>Portfolio</span></a>
+            <a href="#" data-page="generation">▥ <span>Generation</span></a>
+            <a href="#" data-page="operations">⚙ <span>Operations</span></a>
+            <a href="#" data-page="reports">▤ <span>Reports</span></a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-label">Dashboard Connected</div>
+            <p>Solar Plant Monitoring</p>
+            <p>Excel Data Integration</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1 id="pageTitle">Solar Portfolio</h1>
+                <p id="pageSubtitle">Portfolio performance and plant intelligence</p>
+            </div>
+
+            <div class="topbar-actions">
+                <span class="connection-indicator">
+                    <span class="connection-dot"></span>
+                    Data Connected
+                </span>
+                <button id="refreshDashboard" class="secondary-button">↻ Refresh</button>
+            </div>
+        </header>
+
+        <div id="dashboardError" class="error-message" style="display:none;"></div>
+
+        <div id="dashboardContent">
+
+            <!-- =================================
+                 PAGE 1: PORTFOLIO OVERVIEW
+            ================================== -->
+            <section id="overview" class="content-page active">
+
+                <!-- FILTER BAR -->
+                <div class="filter-bar">
+                    <div class="filter-heading">
+                        <span>FILTERS</span>
+                    </div>
+
+                    <div class="filter-control">
+                        <label for="startDate">From</label>
+                        <input type="date" id="startDate">
+                    </div>
+
+                    <div class="filter-control">
+                        <label for="endDate">To</label>
+                        <input type="date" id="endDate">
+                    </div>
+
+                    <div class="filter-control">
+                        <label for="regionSelector">Region</label>
+                        <select id="regionSelector">
+                            <option value="all">All Regions</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-control">
+                        <label for="stateSelector">State</label>
+                        <select id="stateSelector">
+                            <option value="all">All States</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-control">
+                        <label for="plantSelector">Plant</label>
+                        <select id="plantSelector">
+                            <option value="all">All Plants</option>
+                        </select>
+                    </div>
+
+                    <button id="applyDateFilter" class="primary-button">Apply</button>
+                    <button id="clearFilters" class="secondary-button">Reset</button>
+                </div>
+
+                <!-- PORTFOLIO KPIs -->
+                <div class="section-heading compact-heading">
+                    <div>
+                        <h2>Portfolio Performance</h2>
+                        <p>Consolidated performance across the solar portfolio</p>
+                    </div>
+                    <span class="status-label">Portfolio Data</span>
+                </div>
+
+                <div class="kpi-grid portfolio-kpis">
+                    <article class="kpi-card cyan">
+                        <h3>Total Installed Capacity</h3>
+                        <h2 id="totalCapacity">--</h2>
+                        <small>MW</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Actual Generation</h3>
+                        <h2 id="totalGeneration">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Generation Variance</h3>
+                        <h2 id="generationVariance">--</h2>
+                        <small>Actual vs Budget</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Plant Availability</h3>
+                        <h2 id="portfolioPA">--</h2>
+                        <small>PA (%)</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Grid Availability</h3>
+                        <h2 id="portfolioGA">--</h2>
+                        <small>GA (%)</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Performance Ratio</h3>
+                        <h2 id="portfolioPR">--</h2>
+                        <small>PR (%)</small>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Capacity Utilisation</h3>
+                        <h2 id="portfolioCUF">--</h2>
+                        <small>CUF (%)</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Operational Plants</h3>
+                        <h2 id="operationalPlants">--</h2>
+                        <small>Plants</small>
+                    </article>
+                </div>
+
+                <!-- PORTFOLIO CHARTS -->
+                <div class="section-heading">
+                    <div>
+                        <h2>Portfolio Analytics</h2>
+                        <p>Generation, regional contribution and plant performance</p>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+                    <article class="dashboard-card">
+                        <h3>Generation Trend</h3>
+                        <p class="card-subtitle">Budget vs actual generation over time</p>
+                        <canvas id="portfolioTrendChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>State-wise Generation</h3>
+                        <p class="card-subtitle">Generation contribution by state</p>
+                        <canvas id="stateGenerationChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Region-wise Generation</h3>
+                        <p class="card-subtitle">Regional portfolio contribution</p>
+                        <canvas id="regionGenerationChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Plant Performance Ranking</h3>
+                        <p class="card-subtitle">Plant-wise performance comparison</p>
+                        <canvas id="plantRankingChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Plant and Grid Availability</h3>
+                        <p class="card-subtitle">Availability comparison across plants</p>
+                        <canvas id="paGaChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Performance Ratio and CUF</h3>
+                        <p class="card-subtitle">Plant efficiency indicators</p>
+                        <canvas id="prCufChart"></canvas>
+                    </article>
+                </div>
+
+                <!-- UNIFIED PLANT PORTFOLIO -->
+                <div class="section-heading">
+                    <div>
+                        <h2>Plant Portfolio</h2>
+                        <p>All plants ranked from highest to lowest performance</p>
+                    </div>
+                    <span class="portfolio-count" id="portfolioPlantCount">17 PLANTS</span>
+                </div>
+
+                <div id="portfolioGrid" class="plant-card-grid">
+    <div class="loading">Loading plant portfolio...</div>
+</div>
+
+                <!-- PLANT HEATMAP -->
+                <div class="section-heading">
+                    <div>
+                        <h2>Plant Performance Heatmap</h2>
+                        <p>Quick comparison of plant-level performance indicators</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-card">
+                    <div id="plantHeatmap" class="heatmap-container"></div>
+                </div>
+
+                <!-- PLANT DIRECTORY -->
+                <div class="section-heading">
+                    <div>
+                        <h2>Plant Directory</h2>
+                        <p>Plant master information and operational status</p>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-heading">
+                        <h3>All Solar Plants</h3>
+                        <input type="search" id="plantSearch" placeholder="Search plants...">
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Plant</th>
+                                    <th>State</th>
+                                    <th>Region</th>
+                                    <th>Capacity (MW)</th>
+                                    <th>DC Capacity (MWp)</th>
+                                    <th>Plant Manager</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="plantTableBody">
+                                <tr><td colspan="7" class="loading">Loading plants...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================================
+                 PAGE 2: GENERATION
+            ================================== -->
+            <section id="generation" class="content-page">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Generation Intelligence</h2>
+                        <p>Energy generation and plant efficiency analysis</p>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
+                    <article class="kpi-card cyan">
+                        <h3>Budget Generation</h3>
+                        <h2 id="genBudget">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Actual Generation</h3>
+                        <h2 id="genActual">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Net Generation</h3>
+                        <h2 id="genNet">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Grid Export</h3>
+                        <h2 id="genExport">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Generation Variance</h3>
+                        <h2 id="genVariance">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Specific Yield</h3>
+                        <h2 id="genYield">--</h2>
+                        <small>kWh/kWp</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Solar Irradiation</h3>
+                        <h2 id="genIrradiation">--</h2>
+                        <small>kWh/m²</small>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Ambient Temperature</h3>
+                        <h2 id="genAmbient">--</h2>
+                        <small>°C</small>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Module Temperature</h3>
+                        <h2 id="genModule">--</h2>
+                        <small>°C</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Grid Availability</h3>
+                        <h2 id="genGA">--</h2>
+                        <small>%</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Energy Performance</h3>
+                        <h2 id="genEP">--</h2>
+                        <small>EP</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Inverter Availability</h3>
+                        <h2 id="opsAvailability">--</h2>
+                        <small>%</small>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Downtime</h3>
+                        <h2 id="genDowntime">--</h2>
+                        <small>Hours</small>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Plant Availability</h3>
+                        <h2 id="genAvailability">--</h2>
+                        <small>%</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Performance Ratio</h3>
+                        <h2 id="genPR">--</h2>
+                        <small>%</small>
+                    </article>
+
+                    <article class="kpi-card cyan">
+                        <h3>Capacity Utilisation</h3>
+                        <h2 id="genCUF">--</h2>
+                        <small>%</small>
+                    </article>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Generation Analytics</h2>
+                        <p>Detailed generation and performance trends</p>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+                    <article class="dashboard-card">
+                        <h3>Daily Generation Trend</h3>
+                        <canvas id="generationTrendChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Budget vs Actual Generation</h3>
+                        <canvas id="generationComparisonChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Net Generation vs Grid Export</h3>
+                        <canvas id="netExportChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Specific Yield and Irradiation</h3>
+                        <canvas id="yieldIrradiationChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Temperature Analysis</h3>
+                        <canvas id="temperatureChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Plant Performance Ranking</h3>
+                        <canvas id="performanceRankingChart"></canvas>
+                    </article>
+                </div>
+            </section>
+
+            <!-- =================================
+                 PAGE 3: OPERATIONS
+            ================================== -->
+            <section id="operations" class="content-page">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Plant Operations</h2>
+                        <p>Availability, downtime and generation loss monitoring</p>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
+                    <article class="kpi-card cyan">
+                        <h3>Total Plants</h3>
+                        <h2 id="opsTotalPlants">--</h2>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Operational Plants</h3>
+                        <h2 id="opsOperational">--</h2>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Under Maintenance</h3>
+                        <h2 id="opsMaintenance">--</h2>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Plant Availability</h3>
+                        <h2 id="opsPA">--</h2>
+                    </article>
+
+                    <article class="kpi-card green">
+                        <h3>Inverter Availability</h3>
+                        <h2 id="opsInverter">--</h2>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Total Downtime</h3>
+                        <h2 id="opsDowntime">--</h2>
+                        <small>Hours</small>
+                    </article>
+
+                    <article class="kpi-card red">
+                        <h3>Total Generation Loss</h3>
+                        <h2 id="opsTotalLoss">--</h2>
+                        <small>MWh</small>
+                    </article>
+
+                    <article class="kpi-card yellow">
+                        <h3>Grid Curtailment Loss</h3>
+                        <h2 id="opsGridLoss">--</h2>
+                        <small>MWh</small>
+                    </article>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Operational Analytics</h2>
+                        <p>Plant availability and operational loss analysis</p>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+
+                    <article class="dashboard-card">
+                        <h3>Plant Operational Status</h3>
+                        <canvas id="operationsStatusChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Inverter Availability</h3>
+                        <canvas id="inverterAvailabilityChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Plant Downtime</h3>
+                        <canvas id="downtimeChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Generation Loss Breakdown</h3>
+                        <canvas id="lossBreakdownChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Loss Category Composition</h3>
+                        <canvas id="lossCompositionChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Plant-wise Generation Loss</h3>
+                        <canvas id="plantLossChart"></canvas>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <h3>Loss Category by Plant</h3>
+                        <canvas id="lossCategoryPlantChart"></canvas>
+                    </article>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Operations Register</h2>
+                        <p>Plant availability and operational status</p>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Plant</th>
+                                    <th>Status</th>
+                                    <th>PA (%)</th>
+                                    <th>Inverter Availability (%)</th>
+                                    <th>Downtime (Hours)</th>
+                                    <th>Total Loss (MWh)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="operationsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================================
+                 PAGE 4: REPORTS
+            ================================== -->
+            <section id="reports" class="content-page">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Reports Centre</h2>
+                        <p>Plant-wise portfolio report and data export</p>
+                    </div>
+                </div>
+
+                <div class="report-grid">
+                    <article class="report-card">
+                        <h3>Plant Performance Report</h3>
+                        <p>Export plant-wise generation and performance information.</p>
+                        <button id="exportPlantReport" class="primary-button">
+                            Export Plant Report
+                        </button>
+                    </article>
+
+                    <article class="report-card">
+                        <h3>Workbook Data</h3>
+                        <p>Reports are generated using the connected solar Excel workbook.</p>
+                        <span class="status-label">Excel Connected</span>
+                    </article>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Plant Report Preview</h2>
+                        <p>Plant-wise summary of generation and performance</p>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Plant</th>
+                                    <th>Generation (MWh)</th>
+                                    <th>Variance (MWh)</th>
+                                    <th>PR (%)</th>
+                                    <th>CUF (%)</th>
+                                    <th>Availability (%)</th>
+                                    <th>Total Loss (MWh)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="dashboard-footer">
+            <span id="footerDataStatus">Waiting for Excel data...</span>
+            <span id="lastUpdated">Last updated: --</span>
+        </footer>
+    </main>
+</div>
+
+<!-- PLANT DETAIL MODAL -->
+<div id="plantDetailModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <h2 id="modalPlantName">Plant Details</h2>
+                <p id="modalPlantLocation">Plant information</p>
+            </div>
+            <button id="closePlantModal" class="modal-close">×</button>
+        </div>
+        <div id="plantDetailContent"></div>
+    </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
