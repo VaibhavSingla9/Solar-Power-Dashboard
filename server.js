@@ -3,6 +3,7 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const ExcelJS = require("exceljs");
+const client = require("prom-client");
 
 const app = express();
 const PORT = 3000;
@@ -13,8 +14,90 @@ const excelFilePath = path.join(
     "solar-plant-data.xlsx"
 );
 
+// =====================================
+// PROMETHEUS CONFIGURATION
+// =====================================
+
+// Create metrics registry
+const register = new client.Registry();
+
+// Collect default Node.js metrics
+client.collectDefaultMetrics({
+    register: register
+});
+
+// Count HTTP requests
+const httpRequestsTotal = new client.Counter({
+    name: "http_requests_total",
+    help: "Total number of HTTP requests",
+    labelNames: ["method", "route", "status_code"],
+    registers: [register]
+});
+
+// Measure HTTP response time
+const httpRequestDuration = new client.Histogram({
+    name: "http_request_duration_seconds",
+    help: "Duration of HTTP requests in seconds",
+    labelNames: ["method", "route", "status_code"],
+    registers: [register],
+    buckets: [0.1, 0.5, 1, 2, 5]
+});
+
+// =====================================
+// EXPRESS MIDDLEWARE
+// =====================================
+
 app.use(express.json());
+
+// Collect HTTP request metrics
+app.use((req, res, next) => {
+    const start = process.hrtime.bigint();
+
+    res.on("finish", () => {
+
+        // Don't count Prometheus scrapes as normal app requests
+        if (req.path === "/metrics") return;
+
+        const duration =
+            Number(process.hrtime.bigint() - start) / 1e9;
+
+        const route = req.route
+            ? req.baseUrl + req.route.path
+            : (req.path.startsWith("/api/") ? req.path : "/static");
+
+        const labels = {
+            method: req.method,
+            route: route,
+            status_code: res.statusCode
+        };
+
+        httpRequestsTotal.inc(labels);
+        httpRequestDuration.observe(labels, duration);
+    });
+
+    next();
+});
+
+// Serve frontend files
 app.use(express.static(path.join(__dirname, "public")));
+
+// =====================================
+// PROMETHEUS METRICS ENDPOINT
+// =====================================
+
+app.get("/metrics", async (req, res) => {
+    try {
+        res.set("Content-Type", register.contentType);
+        res.end(await register.metrics());
+    } catch (error) {
+        console.error("Metrics error:", error);
+        res.status(500).end("Unable to generate metrics");
+    }
+});
+
+// =====================================
+// EXCEL CONFIGURATION
+// =====================================
 
 const sheetNames = {
     PLANT_MASTER: "Plant_Master",
@@ -94,7 +177,10 @@ function readWorksheet(worksheet) {
     return rows;
 }
 
-// Health check
+// =====================================
+// HEALTH CHECK
+// =====================================
+
 app.get("/api/health", (req, res) => {
     res.json({
         status: "OK",
@@ -102,7 +188,10 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Excel API
+// =====================================
+// EXCEL API
+// =====================================
+
 app.get("/api/excel-data", async (req, res) => {
     try {
         if (!fs.existsSync(excelFilePath)) {
@@ -147,6 +236,10 @@ app.get("/api/excel-data", async (req, res) => {
         });
     }
 });
+
+// =====================================
+// START SERVER
+// =====================================
 
 app.listen(PORT, () => {
     console.log(
